@@ -111,10 +111,10 @@ svg text{font-family:inherit;fill:var(--navy)}
 /* ===== 1. CONFIGURAÇÃO: trocar em cada disciplina ===== */
 const DISCIPLINA="Controle de Processos",AUTOR="Flavio Gomes";
 /* a cada mudança, atualizar a versão e a data (dia da edição); 1.0.0 = versão final */
-const VERSAO="0.3.1",DATA="31/12/2026";
+const VERSAO="0.4.0",DATA="31/12/2026";
 /* aulas na ordem do menu: [código, nome curto, ids na ordem dos slides]; só aparecem as que têm atividade
    A lista de ids é para a aula que reusa atividade de outra: traz todas as que os slides dela usam. Sem a lista, valem as atividades com aquele código */
-const AULAS=[["01","Apresentação"],["02A","Malha aberta e fechada","tabela malha equilibrio torneira"],["06A","Primeira ordem","polos inspecao resposta ensaio arduino identifica"]];
+const AULAS=[["01","Apresentação"],["02A","Malha aberta e fechada","tabela malha equilibrio torneira blocos"],["06A","Primeira ordem","polos inspecao resposta ensaio arduino identifica"]];
 
 /* ===== 2. FERRAMENTAS para as atividades ===== */
 const $=i=>document.getElementById(i),MQ=matchMedia("(max-width:820px),(max-height:480px)");
@@ -315,6 +315,33 @@ function desTor(x){const o=noTempo(x),pe=retrato(),W=pe?560:900,H=pe?470:370,x0=
   g+=T("aberta",x1-88,y0+18,22,FIM,NEG,`style="fill:${V}"`)+T("fechada",x1-4,y0+18,22,FIM,NEG);
   return svg(W,H,`Aos ${nz(x.t)} min: malha aberta em ${nz(emT(o.A,x.t))} cm, malha fechada em ${nz(emT(o.F,x.t))} cm`,g)}
 
+/* diagrama de blocos e Scope: o reservatório começa vazio e a torneira abre aos 60 min; x = {K, d, f, t}; f = 1 com o fio de realimentação, 0 sem ele (a entrada solta vale 0) */
+let memoB={};
+function noScope(x){const k=[x.K,x.d,x.f].join();if(memoB.k===k)return memoB;const L=[0];for(let i=0;i<2400;i++){const u=lim(60+x.K*(30-x.f*L[i]),0,100);L.push(L[i]+.005*(GAN*u-(i*.05>=60-1e-9?x.d:0)-L[i]))}return memoB={k,L}}
+function sinais(x){const h=noScope(x).L[Math.min(2400,Math.round(x.t*20))],e=30-x.f*h,c=60+x.K*e;return {h,e,c,u:lim(c,0,100),d:x.t>=60?-x.d:0}}
+const passosBl=x=>{const o=sinais(x);return [["erro = 30 − medida",`30 − ${x.f?nz(o.h,4):"0"} = <strong>${nz(o.e)} cm</strong>`+(x.f?"":'<br><span class="av">fio apagado: a medida vale 0</span>')],["60 + ganho × erro",`60 + ${nz(x.K)} × ${par(+o.e.toPrecision(3))} = <strong>${nz(o.c)}</strong>`],["limite da bomba: 0 a 100 %",`<strong>${nz(o.u)} %</strong>`+(o.c>100.05?'<br><span class="av">no máximo</span>':"")],[`nível aos ${nz(x.t)} min`,`<strong>${nz(o.h)} cm</strong>`]]};
+function desBl(x){const o=sinais(x),L=noScope(x).L,pe=retrato(),V="#2E8B57",N="#1B2A41",VM="#C0392B";
+  const cx=(X,Y,w,h,t,f="#fff",z=20)=>`<rect x="${X-w/2}" y="${Y-h/2}" width="${w}" height="${h}" rx="7" fill="${f}" stroke="${N}" stroke-width="${f==="#fff"?2.5:0}"/>`+(t?T(t,X,Y+z*.35,z,MEIO,NEG):""),som=(X,Y)=>`<circle cx="${X}" cy="${Y}" r="20" fill="#fff" stroke="${N}" stroke-width="2.5"/>`+T("Σ",X,Y+7,20,MEIO,NEG);
+  const li=(d,c=N,o="")=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" ${o}/>`,pt=(X,Y,a,c=N)=>`<path d="M0 0l-11 -6v12z" transform="translate(${X} ${Y}) rotate(${a})" fill="${c}"/>`;
+  const fr=(X,Y)=>cx(X,Y,112,52,"")+T("1",X,Y-6,18,MEIO,NEG)+`<path d="M${X-42} ${Y}h84" stroke="${N}" stroke-width="2"/>`+T("10s + 1",X,Y+19,18,MEIO,NEG),am="#F2A900",cf=x.f?V:"#AAB4C0",of=x.f?"":'stroke-dasharray="7 7"';
+  const rl=(t,X,Y,...k)=>T(t,X,Y,17,MEIO,NEG,...k),nm=(t,X,Y)=>T(t,X,Y,16,MEIO,CINZA),apag=(X,Y)=>x.f?"":`<path d="M${X-9} ${Y-9}l18 18m0-18l-18 18" stroke="${VM}" stroke-width="4"/>`+T("fio apagado",X+16,Y+(pe?22:-9),17,NEG,`style="fill:${VM}"`);
+  let g,x0,x1,y0,y1,W,H;
+  if(pe){W=560;H=660;x0=64;x1=536;y0=360;y1=590;const a=90,b=236;
+    g=li(`M62 ${a}H105M145 ${a}H176M236 ${a}H275M315 ${a}H380M440 ${a+0}H500V${b}H466M404 ${b}H355M315 ${b}H262M150 ${b}H56`)+li(`M56 ${b}V165H125V${a+20}`,cf,of)+pt(105,a,0)+pt(178,a,0)+pt(275,a,0)+pt(382,a,0)+pt(466,b,180)+pt(355,b,180)+pt(262,b,180)+pt(125,a+20,-90,cf)
+     +cx(36,a,52,40,"30")+som(125,a)+T("+",96,a-14,20,NEG)+T("−",134,a+42,22,NEG,`style="fill:${V}"`)+cx(207,a,58,46,nz(x.K),am,24)+som(295,a)+li(`M295 48V${a-20}`)+pt(295,a-20,90)+cx(295,30,52,34,"60")+cx(420,a,84,46,"0 a 100")
+     +cx(434,b,60,46,"0,5")+som(335,b)+li(`M335 194V${b-20}`)+pt(335,b-20,90)+cx(335,176,104,34,`0 → −${nz(x.d)}`,"#fff",18)+fr(206,b)
+     +rl(`erro: ${nz(o.e)} cm`,196,a-34)+rl(`bomba: ${nz(o.u)} %`,440,a-34)+rl(`nível: ${nz(o.h)} cm`,74,b+30)+nm("ganho",207,a+42)+nm("limite",420,a+42)+nm("reservatório",206,b+48)+apag(100,165)}
+  else{W=900;H=404;x0=64;x1=880;y0=222;y1=346;const a=84;
+    g=li(`M62 ${a}H92M132 ${a}H162M222 ${a}H254M294 ${a}H324M416 ${a}H452M512 ${a}H548M588 ${a}H620M732 ${a}H818`)+li(`M776 ${a}V160H112V${a+20}`,cf,of)+[94,164,256,326,454,550,622,820].map(v=>pt(v,a,0)).join("")+pt(112,a+20,-90,cf)
+     +cx(36,a,52,40,"30")+som(112,a)+T("+",82,a-14,20,NEG)+T("−",121,a+42,22,NEG,`style="fill:${V}"`)+cx(192,a,58,46,nz(x.K),am,24)+som(274,a)+li(`M274 42V${a-20}`)+pt(274,a-20,90)+cx(274,24,52,34,"60")+cx(370,a,90,46,"0 a 100")+cx(482,a,58,46,"0,5")
+     +som(568,a)+li(`M568 42V${a-20}`)+pt(568,a-20,90)+cx(568,24,104,34,`0 → −${nz(x.d)}`,"#fff",18)+fr(676,a)+cx(856,a,72,46,"Scope","#fff",19)
+     +rl(`erro: ${nz(o.e)} cm`,182,a-34)+rl(`bomba: ${nz(o.u)} %`,384,a-34)+rl(`nível: ${nz(o.h)} cm`,800,a-34)+nm("ganho",192,a+42)+nm("limite da bomba",370,a+42)+nm("torneira",660,30)+nm("reservatório",676,a+44)+apag(420,160)}
+  const X=t=>x0+(x1-x0)*t/120,Y=v=>y1-(y1-y0)*v/50;
+  g+=eixos(x0,y0,x1,y1,X,Y,[0,20,40,60,80,100,120],[0,10,20,30,40,50],"tempo (min)","Scope: nível (cm)")+`<path d="M${x0} ${Y(30)}H${x1}" stroke="${am}" stroke-width="3" ${TRACO}/>`+T("desejado",x1-4,Y(30)-8,18,FIM,NEG,OCRE);
+  if(x.t>=60&&x.d)g+=`<path d="M${X(60)} ${y0}V${y1}" stroke="#AAB4C0" stroke-width="2.5" ${TRACO}/>`+T("a torneira abre",X(60)+8,y1-10,18,NEG,CINZA);
+  g+=curva(linha(t=>L[Math.min(2400,Math.round(t*20))],0,Math.max(x.t,.05),X,Y,240),N,4.5)+`<circle cx="${X(x.t)}" cy="${Y(o.h)}" r="8" fill="${N}"/>`;
+  return svg(W,H,`Diagrama com ganho ${nz(x.K)}${x.f?"":" e fio de realimentação apagado"}; nível de ${nz(o.h)} cm aos ${nz(x.t)} min`,g)}
+
 /* ===== 4. ATIVIDADES =====
    id: endereço do QR code (#id), só letras minúsculas e números; nunca muda depois de publicado      aula: código em AULAS
    nome: item do menu, igual ao aviso "No simulador: ..." do slide     tag, tit: seção e título-afirmação
@@ -356,6 +383,13 @@ const C=[
  passos:passosTor,anima:{chave:"t",max:60,dur:12},des:desTor,
  q:"Com a torneira grande, por que nem a malha fechada segura o nível?",
  r:"Porque a bomba chega a 100 % e não tem mais o que dar: o nível para em 20 cm. O controle só corrige dentro do que o atuador consegue fazer.",fonte:"Campos e Teixeira, cap. 1, Figuras 1.3 e 1.5 (adaptado)"},
+{id:"blocos",aula:"02A",nome:"Diagrama e Scope",tag:"DIAGRAMA DE BLOCOS",tit:"Trocar o ganho de 8 para 0 abre a malha",
+ x0:{K:8,d:10,f:1,t:0},ex:[["ganho 8",{K:8,d:10,f:1,t:0}],["ganho 0",{K:0,d:10,f:1,t:0}],["fio apagado",{K:8,d:10,f:0,t:0}]],
+ campos:[["ganho =","K","% por cm",0,40]],
+ regua:{chave:"t",min:0,max:120,passo:1,rot:"tempo: 0 a 120 min",nome:"tempo, em minutos"},
+ passos:passosBl,anima:{chave:"t",max:120,dur:14},des:desBl,
+ q:"Com ganho 0, o sensor continua medindo o nível. Por que a malha é aberta?",
+ r:"Porque a medida é multiplicada por zero e não chega à bomba, que fica em 60 % aconteça o que acontecer. O nível para em 20 cm, como na malha aberta.",fonte:"Nise, cap. 1, seção 1.3 (conceito); exemplo próprio"},
 {id:"polos",aula:"06A",nome:"Polos e resposta",tag:"POLOS E RESPOSTA",tit:"O polo da entrada dá a parte forçada; o do sistema, a natural",
  x0:{p:5,z:2},ex:[["polo em 5",{p:5,z:2}],["polo em 10",{p:10,z:2}],["polo em 1",{p:1,z:2}],["polo sobre o zero",{p:2,z:2}]],
  campos:[["G(s) = (s + z)/(s + p), com p =","p","",.5,10],["z =","z","",0,10]],
