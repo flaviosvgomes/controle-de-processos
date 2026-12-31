@@ -111,7 +111,7 @@ svg text{font-family:inherit;fill:var(--navy)}
 /* ===== 1. CONFIGURAÇÃO: trocar em cada disciplina ===== */
 const DISCIPLINA="Controle de Processos",AUTOR="Flavio Gomes";
 /* a cada mudança, atualizar a versão e a data (dia da edição); 1.0.0 = versão final */
-const VERSAO="0.3.0",DATA="31/12/2026";
+const VERSAO="0.3.1",DATA="31/12/2026";
 /* aulas na ordem do menu: [código, nome curto, ids na ordem dos slides]; só aparecem as que têm atividade
    A lista de ids é para a aula que reusa atividade de outra: traz todas as que os slides dela usam. Sem a lista, valem as atividades com aquele código */
 const AULAS=[["01","Apresentação"],["02A","Malha aberta e fechada","tabela malha equilibrio torneira"],["06A","Primeira ordem","polos inspecao resposta ensaio arduino identifica"]];
@@ -270,7 +270,7 @@ const aberta=x=>{const u=lim(ajuste(x.r),0,100);return {u,h:Math.max(0,GAN*u-x.d
 function fechada(x){let e=x.d/(1+GAN*x.K),u=ajuste(x.r)+x.K*e,sat=u>100+1e-9;if(sat)u=100;const h=Math.max(0,GAN*u-x.d);return {e:sat?x.r-h:e,u,h:sat?h:x.r-e,sat}}
 /* tanque com nível de 0 a 50 cm; o tracejado é o nível desejado */
 const tanque=(tx,ty,tw,th,h,r,rot,y="")=>`<rect x="${tx}" y="${ty+th*(1-h/50)}" width="${tw}" height="${th*h/50}" fill="#2F6DA8"/><path d="M${tx} ${ty-8}V${ty+th}H${tx+tw}V${ty-8}" ${FIO}/><path d="M${tx-12} ${ty+th*(1-r/50)}H${tx+tw+12}" stroke="#F2A900" stroke-width="4" ${TRACO}/>`+T(rot,tx+tw/2,ty+th+30,22,MEIO,NEG)+y;
-function passosTab(x){const o=aberta(x);return [["bomba pela tabela: nível ÷ 0,5",`${nz(x.r)} ÷ 0,5 = <strong>${nz(o.u)} %</strong>`],["nível, sem perturbação",`0,5 × ${nz(o.u)} = <strong>${nz(GAN*o.u)} cm</strong>`],
+function passosTab(x){const o=aberta(x);return [["cada 1 % da bomba sustenta 0,5 cm",`bomba = ${nz(x.r)} ÷ 0,5 = <strong>${nz(o.u)} %</strong>`],["nível, sem perturbação",`0,5 × ${nz(o.u)} = <strong>${nz(GAN*o.u)} cm</strong>`],
   ["nível, com a perturbação",`${nz(GAN*o.u)} − ${nz(x.d)} = <strong>${nz(GAN*o.u-x.d)} cm</strong>`+(GAN*o.u<x.d?'<br><span class="av">reservatório vazio: 0 cm</span>':"")],["erro que ninguém corrige",`${nz(x.r)} − ${nz(o.h)} = <strong>${nz(x.r-o.h)} cm</strong>`]]}
 function desTab(x,p){const o=aberta(x),pe=retrato(),W=pe?560:900,H=pe?640:370,x0=pe?70:400,x1=pe?530:870,y0=pe?300:36,y1=pe?570:300,X=v=>x0+(x1-x0)*v/100,Y=v=>y1-(y1-y0)*v/50,h=p>2?o.h:p>1?GAN*o.u:null,am='stroke="#F2A900" stroke-width="3.5" fill="none"';
   let g=eixos(x0,y0,x1,y1,X,Y,[0,20,40,60,80,100],[0,10,20,30,40,50],"bomba (%)","nível final (cm)")+curva(`M${X(0)} ${Y(0)}L${X(100)} ${Y(50)}`,"#1B2A41",5)+T("tabela",X(76),Y(45),21,NEG);
@@ -282,7 +282,7 @@ function desTab(x,p){const o=aberta(x),pe=retrato(),W=pe?560:900,H=pe?640:370,x0
 /* uma volta na malha: x = {r, h, v, K} */
 const volta=x=>{const m=x.h+x.v,e=x.r-m,c=ajuste(x.r)+x.K*e,u=lim(c,0,100);return {m,e,c,u,alvo:GAN*u}};
 function passosMalha(x){const o=volta(x),dif=o.alvo-x.h,q=Math.abs(dif)<.05?"fica onde está":dif>0?"sobe":"desce";return [["o sensor mede",(x.v?`${nz(x.h)} + ${nz(x.v)} = `:"")+`<strong>${nz(o.m)} cm</strong>`],["erro = desejado − medido",`${nz(x.r)} − ${nz(o.m)} = <strong>${nz(o.e)} cm</strong>`],
-  [`${nz(ajuste(x.r))} + ${nz(x.K)} × erro`,`${nz(ajuste(x.r))} + ${nz(x.K)} × ${par(o.e)} = <strong>${nz(o.c,4)}</strong>`],["a bomba só vai de 0 a 100 %",`<strong>${nz(o.u)} %</strong>`+(o.c>100?'<br><span class="av">no máximo</span>':o.c<0?'<br><span class="av">parada</span>':"")],["o nível vai para 0,5 × bomba",`0,5 × ${nz(o.u)} = ${nz(o.alvo)} cm: <strong>${q}</strong>`]]}
+  [`ajuste (${nz(x.r)} ÷ 0,5) + ganho × erro`,`${nz(ajuste(x.r))} + ${nz(x.K)} × ${par(o.e)} = <strong>${nz(o.c,4)} %</strong>`],["a bomba só vai de 0 a 100 %",`<strong>${nz(o.u)} %</strong>`+(o.c>100?'<br><span class="av">no máximo</span>':o.c<0?'<br><span class="av">parada</span>':"")],["o nível vai para 0,5 × bomba",`0,5 × ${nz(o.u)} = ${nz(o.alvo)} cm: <strong>${q}</strong>`]]}
 function desMalha(x,p){const o=volta(x),pe=retrato(),V="#2E8B57",N="#1B2A41",am="#F2A900";
   const cx=(X,Y,w,h,t,f,k="")=>`<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="10" fill="${f}" stroke="${N}" stroke-width="${f==="#fff"?3:0}"/>`+T(t,X+w/2,Y+h/2+8,22,MEIO,NEG,k),BR='style="fill:#fff"',VD=`style="fill:${V}"`;
   const s=(d,c,on)=>{const m=d.match(/(-?[\d.]+) (-?[\d.]+)$/),[a,b]=[+m[1],+m[2]],q=d.match(/(-?[\d.]+) (-?[\d.]+)(?=L[^L]*$)/),dx=Math.sign(a-+q[1]),dy=Math.sign(b-+q[2]),k=on?c:"#AAB4C0";return `<path d="${d}" fill="none" stroke="${k}" stroke-width="${on?5:3.5}" stroke-linejoin="round"/><path d="M${a+dx*2} ${b+dy*2}l${-dx*14-dy*8} ${-dy*14-dx*8}l${dy*16} ${dx*16}z" fill="${k}"/>`};
@@ -298,7 +298,7 @@ function desMalha(x,p){const o=volta(x),pe=retrato(),V="#2E8B57",N="#1B2A41",am=
     +tanque(700,48,170,130,x.h,x.r,`nível: ${nz(x.h)} cm`)+s("M785 222L785 290L564 290",V,p>0)+cx(400,256,160,68,"sensor",V,BR)+s("M400 290L122 290L122 130",V,p>0)+T(`medido: ${val(1,nz(o.m)+" cm")}`,260,276,22,MEIO,NEG,VD))}
 /* nível final nas duas malhas: x = {r, d, K} */
 function passosEq(x){const a=aberta(x),f=fechada(x),z=1+GAN*x.K,u0=ajuste(x.r);return [["aberta: a bomba não muda",`0,5 × ${nz(a.u)} − ${nz(x.d)} = <strong>${nz(GAN*a.u-x.d)} cm</strong>`+(GAN*a.u<x.d?'<br><span class="av">reservatório vazio: 0 cm</span>':"")],
-  ["fechada: a bomba segue o erro",`bomba = ${nz(u0)} + ${nz(x.K)} × erro`],["erro = queda ÷ (1 + 0,5 × ganho)",`${nz(x.d)} ÷ ${nz(z)} = <strong>${nz(x.d/z)} cm</strong>`],
+  ["fechada: ajuste + ganho × erro",`bomba = ${nz(u0)} + ${nz(x.K)} × erro`],["erro = queda ÷ (1 + 0,5 × ganho)",`${nz(x.d)} ÷ ${nz(z)} = <strong>${nz(x.d/z)} cm</strong>`],
   ["bomba na malha fechada",`${nz(u0)} + ${nz(x.K)} × ${nz(x.d/z)} = <strong>${nz(u0+x.K*x.d/z)} %</strong>`+(f.sat?'<br><span class="av">passa de 100 %: fica em 100</span>':"")],["nível na malha fechada",f.sat?`0,5 × 100 − ${nz(x.d)} = <strong>${nz(f.h)} cm</strong>`:`${nz(x.r)} − ${nz(f.e)} = <strong>${nz(f.h)} cm</strong>`]]}
 function desEq(x,p){const a=aberta(x),f=fechada(x),pe=retrato(),tw=pe?180:230,th=pe?230:220,ty=64,xa=pe?50:130,xf=pe?330:540;
   const um=(X,t,h,u,cor)=>T(t,X+tw/2,34,25,MEIO,NEG)+tanque(X,ty,tw,th,h??0,x.r,h==null?"nível = ?":`nível = ${nz(h)} cm`)+T(u,X+tw/2,ty+th+62,22,MEIO,NEG,cor);
