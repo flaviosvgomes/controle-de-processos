@@ -111,10 +111,10 @@ svg text{font-family:inherit;fill:var(--navy)}
 /* ===== 1. CONFIGURAÇÃO: trocar em cada disciplina ===== */
 const DISCIPLINA="Controle de Processos",AUTOR="Flavio Gomes";
 /* a cada mudança, atualizar a versão e a data (dia da edição); 1.0.0 = versão final */
-const VERSAO="0.4.0",DATA="31/12/2026";
+const VERSAO="0.5.0",DATA="31/12/2026";
 /* aulas na ordem do menu: [código, nome curto, ids na ordem dos slides]; só aparecem as que têm atividade
    A lista de ids é para a aula que reusa atividade de outra: traz todas as que os slides dela usam. Sem a lista, valem as atividades com aquele código */
-const AULAS=[["01","Apresentação"],["02A","Malha aberta e fechada","tabela malha equilibrio torneira blocos"],["06A","Primeira ordem","polos inspecao resposta ensaio arduino identifica"]];
+const AULAS=[["01","Apresentação"],["02A","Malha aberta e fechada","tabela malha equilibrio torneira blocos"],["02B","Projeto e aplicações","watt rastreador turbina microrrede"],["06A","Primeira ordem","polos inspecao resposta ensaio arduino identifica"]];
 
 /* ===== 2. FERRAMENTAS para as atividades ===== */
 const $=i=>document.getElementById(i),MQ=matchMedia("(max-width:820px),(max-height:480px)");
@@ -342,6 +342,65 @@ function desBl(x){const o=sinais(x),L=noScope(x).L,pe=retrato(),V="#2E8B57",N="#
   g+=curva(linha(t=>L[Math.min(2400,Math.round(t*20))],0,Math.max(x.t,.05),X,Y,240),N,4.5)+`<circle cx="${X(x.t)}" cy="${Y(o.h)}" r="8" fill="${N}"/>`;
   return svg(W,H,`Diagrama com ganho ${nz(x.K)}${x.f?"":" e fio de realimentação apagado"}; nível de ${nz(o.h)} cm aos ${nz(x.t)} min`,g)}
 
+/* --- aula 02B --- */
+/* seta: linha com ponta; de (a,b) a (c,d) */
+const seta=(a,b,c,d,cor="#1B2A41",w=4)=>{const g=Math.atan2(d-b,c-a)*180/Math.PI,z=8+w;return `<path d="M${a} ${b}L${c-Math.cos(g*Math.PI/180)*z*.8} ${d-Math.sin(g*Math.PI/180)*z*.8}" stroke="${cor}" stroke-width="${w}"/><path d="M0 0l${-z-3} ${-z*.6}v${z*1.2}z" transform="translate(${c} ${d}) rotate(${g})" fill="${cor}"/>`};
+const caixa=(X,Y,w,h,t,f="#fff",z=20,cor="#1B2A41")=>`<rect x="${X-w/2}" y="${Y-h/2}" width="${w}" height="${h}" rx="8" fill="${f}" stroke="#1B2A41" stroke-width="${f==="#fff"?2.5:0}"/>`+T(t,X,Y+z*.35,z,MEIO,NEG,`style="fill:${cor}"`);
+/* regulador de Watt: rotação = 2 × válvula − carga; válvula = 50 + K × (100 − rotação), de 0 a 100 %; x = {L, K} */
+function regul(x){let e=x.L/(1+2*x.K),u=lim(50+x.K*e,0,100);return {u,rot:Math.max(0,2*u-x.L),sat:50+x.K*e>100.001}}
+const passosWatt=x=>{const o=regul(x),e=100-o.rot;return [["o eixo atrasa: erro = 100 − rotação",`100 − ${nz(o.rot)} = <strong>${nz(e)} rpm</strong>`],["válvula = 50 + ganho × erro",`50 + ${nz(x.K)} × ${nz(e)} = <strong>${nz(50+x.K*e)}</strong>`+(o.sat?'<br><span class="av">passa de 100: válvula toda aberta</span>':"")],["rotação = 2 × válvula − carga",`2 × ${nz(o.u)} − ${nz(x.L)} = <strong>${nz(o.rot)} rpm</strong>`],["sem o regulador, válvula fixa em 50 %",`2 × 50 − ${nz(x.L)} = <strong>${nz(Math.max(0,100-x.L))} rpm</strong>`]]};
+function desWatt(x,p){const o=regul(x),pe=retrato(),W=pe?560:900,H=pe?640:370,N="#1B2A41",AM="#F2A900",dx=pe?0:20,g0=(18+Math.min(o.rot,110)*.42)*Math.PI/180;
+  const cx0=dx+(pe?200:190),top=50,b=120,bx=b*Math.sin(g0),by=b*Math.cos(g0),ls=top+2*70*Math.cos(g0),L2=(sx)=>`<path d="M${cx0} ${top}L${cx0+sx*bx} ${top+by}" stroke="${N}" stroke-width="6"/><path d="M${cx0+sx*70*Math.sin(g0)} ${top+70*Math.cos(g0)}L${cx0+sx*10} ${ls}" stroke="${N}" stroke-width="4"/><circle cx="${cx0+sx*bx}" cy="${top+by}" r="21" fill="${AM}" stroke="${N}" stroke-width="3"/>`;
+  const vx=dx+(pe?430:420),vy=300,ab=o.u/100;
+  let g=`<path d="M${cx0} ${top-22}V${H>400?300:300}" stroke="${N}" stroke-width="7"/>`+L2(-1)+L2(1)+`<rect x="${cx0-22}" y="${ls-9}" width="44" height="20" rx="4" fill="#5C6B7A"/>`
+   +`<path d="M${cx0+22} ${ls}H${vx}V${vy-34}" fill="none" stroke="#2E8B57" stroke-width="4"/>`+`<path d="M${vx-90} ${vy-22}h180M${vx-90} ${vy+22}h180" stroke="${N}" stroke-width="4"/><rect x="${vx-90}" y="${vy-20}" width="180" height="40" fill="#E1E5EB"/><rect x="${vx-7}" y="${vy-20}" width="14" height="${40*(1-ab)}" fill="#C0392B"/>`
+   +T("vapor",vx-54,vy+7,18,MEIO,CINZA)+T(p>1?`válvula: ${nz(o.u)} %`:"válvula: ?",vx,vy+48,20,MEIO,NEG)+`<rect x="${cx0-60}" y="300" width="120" height="22" rx="5" fill="${N}"/>`+T(p>2?`${nz(o.rot)} rpm`:"? rpm",cx0,350,24,MEIO,NEG);
+  g+=T("esferas",cx0-bx-30,top+by-28,18,MEIO,CINZA);
+  const X0=pe?90:640,Y0=pe?420:70,bw=pe?370:190,bar=(k,t,v,c,on)=>{const y=Y0+k*(pe?72:92);return T(t,X0,y-8,19,NEG)+`<rect x="${X0}" y="${y}" width="${bw}" height="30" fill="#F3F5F8"/>`+(on?`<rect x="${X0}" y="${y}" width="${bw*Math.min(1,v/110)}" height="30" fill="${c}"/>`+T(`${nz(v)} rpm`,X0+bw+8,y+23,20,NEG):T("?",X0+bw+8,y+23,20,NEG))};
+  g+=bar(0,"desejada",100,"#AAB4C0",1)+bar(1,"com o regulador",o.rot,AM,p>2)+bar(2,"válvula fixa",Math.max(0,100-x.L),"#C0392B",p>3);
+  return svg(W,H,`Regulador de esferas com carga de ${nz(x.L)}: rotação de ${nz(o.rot)} rpm e válvula em ${nz(o.u)} %`,g)}
+/* rastreador solar: K × erro → 1/(2s + 1) → 1/(s + 1) → 1/s; o vento tira 0,5 °/s a partir de 40 s; batentes em 0 e 60°; x = {K, t} */
+let memoR={};const VENTO=.5,SOL=30;
+function noSol(x){if(memoR.k===x.K)return memoR;const L=[0],h=.0005;let a=0,w=0,q=0,pico=0;for(let i=0;i<160000;i++){const u=x.K*(SOL-q)-(i*h>=40-1e-9?VENTO:0),a1=a+h*(u-a)/2,w1=w+h*(a-w);q+=h*w;a=a1;w=w1;if(q>60){q=60;w=Math.min(w,0)}if(q<0){q=0;w=Math.max(w,0)}if(i%20===19)L.push(q);if(i*h<40)pico=Math.max(pico,q)}return memoR={k:x.K,L,pico}}
+const instavel=x=>x.K>=1.5;
+const passosRas=x=>{const o=noSol(x),q=o.L[Math.min(8000,Math.round(x.t*100))],e=SOL-q,ex=o.pico-SOL;return [[`erro aos ${nz(x.t)} s`,`30 − ${nz(q)} = <strong>${nz(e)}°</strong>`],["comando = ganho × erro",`${nz(x.K)} × ${par(+e.toPrecision(3))} = <strong>${nz(x.K*+e.toPrecision(3))} °/s</strong>`],["passa do Sol, antes do vento",instavel(x)?'<strong>oscila sem parar</strong><br><span class="av">instável</span>':x.t<40&&x.t>0&&q>=o.pico-1e-9||x.t>=40?`<strong>${nz(+Math.max(0,ex).toFixed(1))}°</strong>`+(ex>3.0001?'<br><span class="av">o limite é 3°</span>':""):"espere a subida"],["erro que sobra com o vento",instavel(x)?"não se aplica":x.K>0?`0,5 ÷ ${nz(x.K)} = <strong>${nz(VENTO/x.K)}°</strong>`+(VENTO/x.K>3.0001?'<br><span class="av">o limite é 3°</span>':""):"sem comando, o vento leva o painel"]]};
+function desRas(x){const o=noSol(x),L=o.L,pe=retrato(),W=pe?560:900,H=pe?640:370,q=L[Math.min(8000,Math.round(x.t*100))],N="#1B2A41",AM="#F2A900",px=pe?250:170,py=pe?165:215,rd=v=>v*Math.PI/180,sx=px+Math.sin(rd(SOL))*150,sy=py-Math.cos(rd(SOL))*150;
+  let g=`<path d="M${px} ${py}L${sx} ${sy}" stroke="${AM}" stroke-width="3" ${TRACO}/><circle cx="${sx}" cy="${sy}" r="20" fill="${AM}"/>`+T("Sol: 30°",sx+28,sy+7,20,NEG)
+   +`<path d="M${px} ${py}V${py+88}M${px-48} ${py+88}h96" stroke="${N}" stroke-width="9"/><g transform="translate(${px} ${py}) rotate(${q})"><rect x="-92" y="-9" width="184" height="16" rx="3" fill="#2F6DA8" stroke="${N}" stroke-width="3"/><path d="M0 -9V-62" stroke="${N}" stroke-width="3"/><path d="M0 -76l-8 16h16z" fill="${N}"/></g><circle cx="${px}" cy="${py}" r="9" fill="${N}"/>`+T(`painel: ${nz(q)}°`,px+(pe?66:0),py+(pe?76:122),22,pe?"":MEIO,NEG);
+  if(x.t>=40)g+=[0,26,52].map(k=>seta(px-150,py-70+k,px-104,py-70+k,"#5C6B7A",3)).join("")+T("vento",px-152,py-86,18,NEG,CINZA);
+  const x0=pe?66:430,x1=pe?536:876,y0=pe?320:36,y1=pe?570:300,X=t=>x0+(x1-x0)*t/80,Y=v=>y1-(y1-y0)*v/60;
+  g+=`<rect x="${x0}" y="${Y(33)}" width="${x1-x0}" height="${Y(27)-Y(33)}" fill="#FDF0CF"/>`+eixos(x0,y0,x1,y1,X,Y,[0,20,40,60,80],[0,15,30,45,60],"tempo (s)","ângulo do painel (°)")+`<path d="M${x0} ${Y(30)}H${x1}" stroke="${AM}" stroke-width="3" ${TRACO}/>`+T("entrada: 30°",x1-4,y0+20,18,FIM,NEG,OCRE);
+  if(x.t>=40)g+=`<path d="M${X(40)} ${y0}V${y1}" stroke="#AAB4C0" stroke-width="2.5" ${TRACO}/>`+T("o vento chega",X(40)+8,y1-10,18,NEG,CINZA);
+  g+=curva(linha(t=>L[Math.min(8000,Math.round(t*100))],0,Math.max(x.t,.05),X,Y,400),N,4.5)+`<circle cx="${X(x.t)}" cy="${Y(q)}" r="8" fill="${N}"/>`;
+  return svg(W,H,`Rastreador com ganho ${nz(x.K)}: painel em ${nz(q)}° aos ${nz(x.t)} s`,g)}
+/* turbina de 2000 kW, nominal a 12 m/s, funciona de 3 a 25 m/s; x = {v} */
+const PN=2000,VN=12;
+const turb=x=>{const d=PN*(x.v/VN)**3,par0=x.v<3||x.v>25,f=par0?0:Math.min(1,(VN/x.v)**3);return {d,f,P:par0?0:Math.min(PN,d),par0}};
+const passosTurb=x=>{const o=turb(x);return [["vento comparado com o nominal",`${nz(x.v)} ÷ 12 = <strong>${nz(x.v/VN)}</strong>`],["potência sem limite: 2000 × razão³",`2000 × ${nz(x.v/VN)}³ = <strong>${nz(o.d,4)} kW</strong>`],["parte que as pás aproveitam",o.par0?`<strong>0 %</strong><br><span class="av">${x.v<3?"vento fraco: parada":"acima de 25 m/s: parada por segurança"}</span>`:o.f<1?`2000 ÷ ${nz(o.d,4)} = <strong>${nz(o.f*100)} %</strong><br>as pás giram e deixam vento passar`:"<strong>100 %</strong><br>pás de frente para o vento"],["potência entregue",`<strong>${nz(o.P,4)} kW</strong>`]]};
+function desTurb(x,p){const o=turb(x),pe=retrato(),W=pe?560:900,H=pe?640:370,N="#1B2A41",AM="#F2A900",cx0=pe?190:180,cy=pe?110:135,R=pe?88:108,wd=o.par0?4:4+13*Math.sqrt(o.f);
+  let g=`<path d="M${cx0-7} ${cy}L${cx0-12} ${pe?262:350}h24L${cx0+7} ${cy}z" fill="#AAB4C0"/>`+[0,120,240].map(a=>`<path d="M0 0Q${wd} ${-R*.35} 0 ${-R}Q${-wd*.5} ${-R*.35} 0 0z" transform="translate(${cx0} ${cy}) rotate(${a+x.v*7})" fill="${N}" stroke="${N}" stroke-width="3"/>`).join("")+`<circle cx="${cx0}" cy="${cy}" r="11" fill="${AM}" stroke="${N}" stroke-width="3"/>`;
+  g+=T(`vento: ${nz(x.v)} m/s`,pe?330:cx0,pe?70:24,21,pe?"":MEIO,NEG,AZUL)+(p>2?T(o.par0?"parada":o.f<1?`aproveita ${nz(o.f*100)} %`:"aproveita 100 %",pe?330:cx0+28,pe?110:300,20,NEG):"")+(p>3?T(`${nz(o.P,4)} kW`,pe?330:cx0+28,pe?150:330,24,NEG):"");
+  const x0=pe?76:440,x1=pe?536:876,y0=pe?320:36,y1=pe?570:300,X=v=>x0+(x1-x0)*v/30,Y=v=>y1-(y1-y0)*v/4000;
+  g+=eixos(x0,y0,x1,y1,X,Y,[0,5,10,15,20,25,30],[0,1000,2000,3000,4000],"velocidade do vento (m/s)","potência (kW)")
+   +curva(linha(v=>PN*(v/VN)**3,0,15.1,X,Y),"#AAB4C0",3.5,TRACO)+T("sem limite",X(15.6),Y(3650),18,NEG,CINZA)+`<path d="M${X(0)} ${Y(0)}H${X(3)}`+linha(v=>Math.min(PN,PN*(v/VN)**3),3,25,X,Y).replace(/^M/,"L")+`V${Y(0)}H${X(30)}" fill="none" stroke="${N}" stroke-width="4.5"/>`+T("entregue",X(19),Y(2000)-12,18,MEIO,NEG);
+  if(p>1&&o.d<=4000&&o.d>o.P+1)g+=`<circle cx="${X(x.v)}" cy="${Y(o.d)}" r="8" fill="#fff" stroke="#5C6B7A" stroke-width="3"/>`;
+  g+=p>3?`<circle cx="${X(x.v)}" cy="${Y(o.P)}" r="10" fill="${AM}" stroke="${N}" stroke-width="3"/>`:`<path d="M${X(x.v)} ${y0}V${y1}" stroke="${AM}" stroke-width="3" ${TRACO}/>`;
+  return svg(W,H,`Turbina eólica com vento de ${nz(x.v)} m/s: ${nz(o.P,4)} kW`,g)}
+/* microrrede: valores por hora, em kW; bateria de 200 kWh, de 20 a 100 %, até 30 kW, com 100 kWh à meia-noite; x = {h, n} */
+const SOLAR=[0,0,0,0,0,0,0,10,28,45,60,70,75,72,62,48,30,12,0,0,0,0,0,0],CONS=[20,18,18,18,20,25,30,35,35,35,35,40,40,40,40,40,42,50,65,70,65,50,35,25];
+function micro(x){let c=100;const k=Math.min(23,Math.floor(x.h+1e-9));for(let i=0;i<=k;i++){const s=Math.round(SOLAR[i]*(100-x.n))/100,f=s-CONS[i],b=lim(f,-Math.min(30,c-40),Math.min(30,200-c));if(i===k)return {k,s,c0:c,cons:CONS[i],f,b,r:b-f,c1:c+b};c+=b}}
+const passosMic=x=>{const o=micro(x);return [[`às ${o.k} h: solar − consumo`,`${nz(o.s)} − ${o.cons} = <strong>${nz(o.f)} kW</strong><br>${o.f>=0?"sobra":"falta"}`],["bateria: até 30 kW, de 40 a 200 kWh",`<strong>${o.b>0?"carrega":o.b<0?"fornece":"parada:"} ${nz(Math.abs(o.b))} kW</strong>`+(Math.abs(o.b)<Math.min(30,Math.abs(o.f))-1e-9?`<br><span class="av">${o.f>0?"bateria cheia":"bateria no mínimo"}</span>`:"")],["rede elétrica: o que resta",Math.abs(o.r)<1e-9?"<strong>0 kW</strong>":`<strong>${o.r>0?"compra":"vende"} ${nz(Math.abs(o.r))} kW</strong>`],["energia na bateria, no fim da hora",`${nz(o.c0)} ${o.b<0?"−":"+"} ${nz(Math.abs(o.b))} = <strong>${nz(o.c1)} kWh</strong>`]]};
+function desMic(x,p){const o=micro(x),pe=retrato(),W=pe?560:900,H=pe?640:370,N="#1B2A41",AM="#F2A900",V="#2E8B57",A="#2F6DA8";
+  const cx0=pe?280:215,cy=pe?140:185,dx=pe?200:148,dy=pe?98:125;let g=caixa(cx0,cy,pe?150:122,54,"controle",AM);
+  const no=(X,Y,t,v,c)=>caixa(X,Y,pe?130:112,50,t,"#fff",19)+T(v,X,Y+(Y>cy+20?43:Y<cy-20?-33:43),18,MEIO,NEG,`style="fill:${c}"`);
+  const n1=[cx0-dx+(pe?0:8),cy],n2=[cx0+dx,cy],n3=[cx0,cy-dy+(pe?8:6)],n4=[cx0,cy+dy-(pe?4:12)],lx=pe?66:57,lc=pe?76:62;
+  const liga=(v,ax,ay,bx,by,c)=>Math.abs(v)<1e-9?`<path d="M${ax} ${ay}L${bx} ${by}" stroke="#E1E5EB" stroke-width="3"/>`:v>0?seta(ax,ay,bx,by,c,2.5+Math.abs(v)/18):seta(bx,by,ax,ay,c,2.5+Math.abs(v)/18);
+  g+=liga(o.s,cx0,n3[1]+26,cx0,cy-28,"#9A6B00")+liga(o.cons,cx0+lc,cy,n2[0]-lx,cy,N)+(p>1?liga(-o.b,n1[0]+lx,cy,cx0-lc,cy,V):"")+(p>2?liga(o.r,cx0,n4[1]-26,cx0,cy+28,A):"");
+  g+=no(...n3,"solar",`${nz(o.s)} kW`,"#9A6B00")+no(...n2,"consumo",`${o.cons} kW`,N)+no(...n1,"bateria",p>1?`${o.b>0?"carrega ":o.b<0?"fornece ":""}${nz(Math.abs(o.b))} kW`:"?",V)+no(...n4,"rede",p>2?`${o.r>0?"compra ":o.r<0?"vende ":""}${nz(Math.abs(o.r))} kW`:"?",A);
+  const x0=pe?66:480,x1=pe?536:876,y0=pe?330:40,y1=pe?570:300,X=t=>x0+(x1-x0)*t/24,Y=v=>y1-(y1-y0)*v/80,deg=f=>{let d="";for(let i=0;i<24;i++)d+=(i?"L":"M")+X(i)+" "+Y(f(i))+"H"+X(i+1);return d};
+  g+=`<rect x="${X(o.k)}" y="${y0}" width="${X(1)-X(0)}" height="${y1-y0}" fill="#FDF0CF"/>`+eixos(x0,y0,x1,y1,X,Y,[0,6,12,18,24],[0,20,40,60,80],"hora do dia","potência (kW)")+curva(deg(i=>SOLAR[i]*(100-x.n)/100),AM,4)+curva(deg(i=>CONS[i]),N,4)+T("solar",X(8.4),y0+34,19,MEIO,NEG,OCRE)+T("consumo",X(20.6),y0+16,19,MEIO,NEG);
+  return svg(W,H,`Microrrede às ${o.k} h: solar ${nz(o.s)} kW, consumo ${o.cons} kW`,g)}
+
 /* ===== 4. ATIVIDADES =====
    id: endereço do QR code (#id), só letras minúsculas e números; nunca muda depois de publicado      aula: código em AULAS
    nome: item do menu, igual ao aviso "No simulador: ..." do slide     tag, tit: seção e título-afirmação
@@ -390,6 +449,34 @@ const C=[
  passos:passosBl,anima:{chave:"t",max:120,dur:14},des:desBl,
  q:"Com ganho 0, o sensor continua medindo o nível. Por que a malha é aberta?",
  r:"Porque a medida é multiplicada por zero e não chega à bomba, que fica em 60 % aconteça o que acontecer. O nível para em 20 cm, como na malha aberta.",fonte:"Nise, cap. 1, seção 1.3 (conceito); exemplo próprio"},
+{id:"watt",aula:"02B",nome:"Regulador de Watt",tag:"CONTROLE DE VELOCIDADE",tit:"O eixo atrasa, as esferas descem e a válvula abre",
+ x0:{L:30,K:2},ex:[["carga de 30",{L:30,K:2}],["sem carga",{L:0,K:2}],["carga pesada",{L:140,K:2}],["sem regulador",{L:30,K:0}]],
+ campos:[["ganho =","K","% por rpm",0,20]],
+ regua:{chave:"L",min:0,max:160,passo:5,rot:"carga na máquina: tira de 0 a 160 rpm",nome:"rotação que a carga tira, em rpm"},
+ passos:passosWatt,des:desWatt,sorte:()=>({L:sorteia(1,24)*5}),
+ q:"Quem faz o papel do sensor e quem faz o do atuador nesta máquina?",
+ r:"As esferas são o sensor: sobem e descem com a rotação. A válvula de vapor é o atuador. O mecanismo que liga as duas é o controlador, sem nenhuma eletricidade.",fonte:"Nise, cap. 1, seção 1.2 (regulador de esferas); números próprios"},
+{id:"rastreador",aula:"02B",nome:"Ganho do rastreador",tag:"PROJETO",tit:"O ganho certo é rápido, passa pouco do Sol e resiste ao vento",
+ x0:{K:.2,t:0},ex:[["ganho 0,1",{K:.1,t:0}],["ganho 0,2",{K:.2,t:0}],["ganho 0,5",{K:.5,t:0}],["ganho 2",{K:2,t:0}]],
+ campos:[["ganho =","K","°/s por grau",0,3]],
+ regua:{chave:"t",min:0,max:80,passo:.5,rot:"tempo: 0 a 80 s",nome:"tempo, em segundos"},
+ passos:passosRas,anima:{chave:"t",max:80,dur:14},des:desRas,
+ q:"Por que não basta aumentar o ganho até o vento quase não mexer no painel?",
+ r:"Porque, com ganho alto, o motor chega depressa demais ao Sol, passa dele e oscila. A partir de 1,5, a oscilação não acaba mais: o sistema fica instável.",fonte:"Nise, cap. 1, seção 1.4 e Figura 1.10 (conceito); exemplo próprio"},
+{id:"turbina",aula:"02B",nome:"Potência da turbina",tag:"ENERGIA EÓLICA",tit:"Acima de 12 m/s, as pás giram para segurar 2000 kW",
+ x0:{v:15},ex:[["vento de 15",{v:15}],["vento de 8",{v:8}],["vento de 12",{v:12}],["vento de 26",{v:26}]],
+ campos:[["vento =","v","m/s",0,30]],
+ regua:{chave:"v",min:0,max:30,passo:.5,rot:"vento: 0 a 30 m/s",nome:"velocidade do vento, em m/s"},
+ passos:passosTurb,des:desTurb,sorte:()=>({v:sorteia(4,24)}),
+ q:"O vento dobra de 6 para 12 m/s. A potência também dobra?",
+ r:"Não: ela fica 8 vezes maior, porque depende do cubo da velocidade. Passa de 250 para 2000 kW.",fonte:"exemplo próprio"},
+{id:"microrrede",aula:"02B",nome:"Balanço da microrrede",tag:"REDE INTELIGENTE",tit:"A cada hora, o controle fecha a conta entre sol, consumo e bateria",
+ x0:{h:12,n:0},ex:[["meio dia",{h:12,n:0}],["19 horas",{h:19,n:0}],["fim da noite",{h:23,n:0}],["meio dia nublado",{h:12,n:60}]],
+ campos:[["as nuvens cortam","n","% do sol",0,100]],
+ regua:{chave:"h",min:0,max:23,passo:1,rot:"hora: 0 a 23 h",nome:"hora do dia"},
+ passos:passosMic,des:desMic,sorte:()=>({h:sorteia(0,23)}),
+ q:"Quem é a perturbação nesta microrrede: a nuvem, o consumo ou a bateria?",
+ r:"A nuvem e o consumo: mudam sem pedir licença ao controlador. A bateria é o atuador, que o controlador comanda para compensar os dois.",fonte:"exemplo próprio"},
 {id:"polos",aula:"06A",nome:"Polos e resposta",tag:"POLOS E RESPOSTA",tit:"O polo da entrada dá a parte forçada; o do sistema, a natural",
  x0:{p:5,z:2},ex:[["polo em 5",{p:5,z:2}],["polo em 10",{p:10,z:2}],["polo em 1",{p:1,z:2}],["polo sobre o zero",{p:2,z:2}]],
  campos:[["G(s) = (s + z)/(s + p), com p =","p","",.5,10],["z =","z","",0,10]],
